@@ -172,6 +172,37 @@
                     </article>
                 </section>
             </div>
+            <div class="recovery">
+                <div class="main-header main-header__recovery">
+                    <span class="main-header__text">Recovery Checklist</span>
+                </div>
+                <p class="recovery__subtitle">
+                    If your system drops into initramfs with a root filesystem inconsistency,
+                    run a manual filesystem check on the affected volume.
+                </p>
+                <div class="recovery__content">
+                    <div class="recovery__terminal">
+                        <div class="recovery__terminal-header">Boot log</div>
+                        <pre class="recovery__terminal-body">/dev/mapper/vgmint-root: UNEXPECTED INCONSISTENCY; RUN fsck MANUALLY.
+(i.e., without -a or -p options)
+fsck exited with status code 4 done.
+Failure: File system check of the root filesystem failed
+The root filesystem on /dev/mapper/vgmint-root requires a manual fsck
+BusyBox. v1.36.1 (Ubuntu 1:1.36.1-6ubuntu3.1) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+(initramfs) [ 15.385019] psmouse serio: Failed to deactivate mouse on isa0060/serio1: -5
+[ 15.865031] psmouse serio1: Failed to enable mouse on isa0060/ser101
+[ 20.201186] input: PS/2 Generic Mouse as /devices/platform/18042/ser101/input/input6
+[ 28.409028] psmouse ser101: Failed to enable mouse on isa0060/ser101</pre>
+                    </div>
+                    <ol class="recovery__steps">
+                        <li>Confirm the device shown in the error message.</li>
+                        <li>Run <code>fsck -f /dev/mapper/vgmint-root</code> and answer prompts.</li>
+                        <li>Re-run fsck to verify the filesystem is clean.</li>
+                        <li>Reboot with <code>reboot -f</code> or type <code>exit</code> to continue.</li>
+                    </ol>
+                </div>
+            </div>
         </div>
 
         <footer class="footer footer-container">

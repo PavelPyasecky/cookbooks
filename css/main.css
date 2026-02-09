@@ -392,6 +392,90 @@ body {
     margin-bottom: 0;
 }
 
+/* Recovery section description */
+.recovery {
+    background-color: #FCFAF8;
+    padding: 80px 0 90px;
+}
+
+.main-header__recovery {
+    margin-top: 0;
+}
+
+.recovery__subtitle {
+    max-width: 760px;
+    margin: 12px auto 32px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 24px;
+    color: #515151;
+    padding: 0 20px;
+}
+
+.recovery__content {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 32px;
+    padding: 0 165px;
+    box-sizing: border-box;
+}
+
+.recovery__terminal {
+    background: #111319;
+    color: #E6E6E6;
+    border-radius: 14px;
+    box-shadow: 0px 16px 40px rgba(0, 0, 0, 0.12);
+    width: 100%;
+    max-width: 560px;
+}
+
+.recovery__terminal-header {
+    padding: 12px 18px;
+    font-size: 12px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.recovery__terminal-body {
+    margin: 0;
+    padding: 18px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.recovery__steps {
+    max-width: 420px;
+    margin: 0;
+    padding: 18px 22px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0px 0px 16px rgba(0, 0, 0, 0.06);
+    list-style-position: inside;
+    box-sizing: border-box;
+}
+
+.recovery__steps li {
+    margin-bottom: 12px;
+    font-size: 16px;
+    line-height: 24px;
+    color: #333333;
+}
+
+.recovery__steps li:last-child {
+    margin-bottom: 0;
+}
+
+.recovery__steps code {
+    font-family: "Courier New", Courier, monospace;
+    background: #F4F4F4;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+
 /* Footer description */
 .footer {
     grid-area: footer;
