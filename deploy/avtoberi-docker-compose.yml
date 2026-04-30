@@ -1,0 +1,185 @@
+# Avtoberi stack (reference compose).
+#
+# Celery: worker/beat use the same image as avtoberi_be. That image MUST install
+# Celery in the default Python env (see avtoberi-be-requirements-celery.txt).
+# If you see "No module named celery", rebuild and push avtoberi_be — compose
+# --build only applies when a service has a `build:` section, not for image-only
+# services.
+#
+# Invoke via `python3 -m celery` so the CLI does not rely on a celery script on PATH.
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: avtoberi_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - avtoberi_fe
+      - avtoberi_be
+      - minio
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    labels:
+      - "com.centurylinklabs.watchtower.enable=false"
+
+  avtoberi_be:
+    image: cr.yandex/crpbrk0dhc86j87ha1ke/master/avtoberi_be:latest
+    container_name: avtoberi_be
+    restart: unless-stopped
+    env_file:
+      - .env.be
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+      minio_init:
+        condition: service_completed_successfully
+    expose:
+      - "5000"
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.scope=avtoberi"
+
+  celery_worker:
+    image: cr.yandex/crpbrk0dhc86j87ha1ke/master/avtoberi_be:latest
+    container_name: avtoberi_celery_worker
+    restart: unless-stopped
+    env_file:
+      - .env.be
+    command: >
+      sh -c "python3 -m celery -A config worker -l info"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      avtoberi_be:
+        condition: service_started
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.scope=avtoberi"
+
+  celery_beat:
+    image: cr.yandex/crpbrk0dhc86j87ha1ke/master/avtoberi_be:latest
+    container_name: avtoberi_celery_beat
+    restart: unless-stopped
+    env_file:
+      - .env.be
+    command: >
+      sh -c "python3 -m celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      avtoberi_be:
+        condition: service_started
+    volumes:
+      - celery_beat_data:/var/run/celery
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.scope=avtoberi"
+
+  avtoberi_fe:
+    image: cr.yandex/crpbrk0dhc86j87ha1ke/master/avtoberi_fe:latest
+    container_name: avtoberi_fe
+    restart: unless-stopped
+    env_file:
+      - .env.fe
+    expose:
+      - "80"
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.scope=avtoberi"
+
+  db:
+    image: postgres:16-alpine
+    container_name: avtoberi_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: avtoberi_be
+      POSTGRES_USER: avtoberi
+      POSTGRES_PASSWORD: change_me_db_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U avtoberi -d avtoberi_be"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    labels:
+      - "com.centurylinklabs.watchtower.enable=false"
+
+  redis:
+    image: redis:7-alpine
+    container_name: avtoberi_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    labels:
+      - "com.centurylinklabs.watchtower.enable=false"
+
+  minio:
+    image: minio/minio:latest
+    container_name: avtoberi_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: change_me_minio_password
+    volumes:
+      - minio_data:/data
+    expose:
+      - "9000"
+      - "9001"
+    labels:
+      - "com.centurylinklabs.watchtower.enable=false"
+
+  minio_init:
+    image: minio/mc:latest
+    container_name: avtoberi_minio_init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until /usr/bin/mc alias set local http://minio:9000 minioadmin change_me_minio_password; do sleep 2; done &&
+      /usr/bin/mc mb --ignore-existing local/media &&
+      /usr/bin/mc anonymous set public local/media
+      "
+    restart: "no"
+    labels:
+      - "com.centurylinklabs.watchtower.enable=false"
+
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: avtoberi_watchtower
+    restart: unless-stopped
+    environment:
+      DOCKER_API_VERSION: "1.40"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /home/dev01/.docker/config.json:/config.json:ro
+    command: >
+      --label-enable
+      --scope avtoberi
+      --cleanup
+      --rolling-restart
+      --interval 60
+    labels:
+      - "com.centurylinklabs.watchtower.enable=false"
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  redis_data:
+  minio_data:
+  celery_beat_data:
