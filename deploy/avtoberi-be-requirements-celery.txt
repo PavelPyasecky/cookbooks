@@ -1,0 +1,4 @@
+# Merge into avtoberi_be (requirements.txt or pyproject). Rebuild and push the
+# backend image; then pull on the server (or let Watchtower refresh).
+celery[redis]>=5.3,<6
+django-celery-beat>=2.6,<3
